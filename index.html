@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Cache-Control" content="no-store" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Christmas Light Show</title>
+    <style>
+        :root {
+            --bg: #002b36;
+            --panel: rgba(0, 0, 0, .5);
+            --gold: #FFFACD;
+            --red: #8B0000;
+            --green: #013220;
+            --white: #fff
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        /* Lock to viewport; no scrollbars */
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+            color: var(--white);
+            background: var(--bg);
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: grid;
+            grid-template-rows: 15% 85%;
+            /* header 15%, content 85% */
+        }
+
+        header {
+            background: var(--red);
+            color: var(--gold);
+            text-align: center;
+            font-size: 1.6rem;
+            font-family: Georgia, 'Times New Roman', serif;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+            text-shadow: 2px 2px 8px rgba(255, 255, 255, .6);
+            animation: glow 1.6s ease-in-out infinite alternate;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        @keyframes glow {
+            from {
+                text-shadow: 2px 2px 6px rgba(255, 255, 255, .45)
+            }
+
+            to {
+                text-shadow: 2px 2px 14px rgba(255, 255, 255, 1)
+            }
+        }
+
+        /* Content area: top row = 80% of container, bottom row = 20% */
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 80% 20%;
+            gap: 6px;
+            padding: 6px;
+            background: var(--green);
+            height: 100%;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 0;
+            /* prevent overflow inside */
+        }
+
+        .title {
+            font-size: 1rem;
+            color: var(--gold);
+            letter-spacing: .5px;
+            text-align: center
+        }
+
+        .value {
+            font-size: 1.4rem;
+            font-weight: 700;
+            text-align: center;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, .65);
+            word-break: break-word
+        }
+
+        .hint {
+            font-size: .8rem;
+            opacity: .9;
+            text-align: center
+        }
+
+        /* QR fills its card; small inner padding; no second border */
+        .qr-wrap {
+            display: flex;
+            align-items: stretch;
+            justify-content: center;
+        }
+
+        .qr-box {
+            flex: 1 1 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+            /* small padding around the image */
+            border-radius: 6px;
+            background: rgba(0, 0, 0, .25);
+            min-height: 0;
+        }
+
+        .qr-box img {
+            max-width: calc(100% - 10px);
+            /* ~5px breathing room each side */
+            max-height: calc(100% - 10px);
+            object-fit: contain;
+            /* keep aspect ratio */
+            border-radius: 4px;
+        }
+
+        /* Controls row (bottom 20%) spans both columns */
+        .controls {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 0;
+        }
+
+        #musicBtn {
+            width: 100%;
+            height: 100%;
+            /* fill the controls card vertically */
+            font-size: 1.8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, var(--red), #a00000);
+            /* default red */
+            color: var(--gold);
+            border: none;
+            outline: none;
+            cursor: pointer;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .35);
+            border-radius: 8px;
+            transition: filter .2s ease, opacity .2s ease, background .3s ease;
+        }
+
+        #musicBtn:hover {
+            filter: brightness(1.07)
+        }
+
+        #musicBtn:active {
+            filter: brightness(.95)
+        }
+
+        #musicBtn.active {
+            background: linear-gradient(90deg, var(--green), #025f02);
+        }
+
+        /* green when playing */
+
+        /* Status pill */
+        .status {
+            position: absolute;
+            right: 8px;
+            top: 8px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            background: rgba(0, 0, 0, .35);
+            border: 1px solid rgba(255, 255, 255, .2);
+            border-radius: 999px;
+            font-size: .75rem;
+            color: #fff;
+            backdrop-filter: blur(3px);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            box-shadow: 0 0 6px currentColor
+        }
+
+        .ok .dot {
+            background: #34d399;
+            color: #34d399
+        }
+
+        .warn .dot {
+            background: #fbbf24;
+            color: #fbbf24
+        }
+
+        .err .dot {
+            background: #ef4444;
+            color: #ef4444
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        Scan the QR Code to Control the Light Show!
+        <span id="statusPill" class="status warn"><span class="dot"></span><span
+                id="statusText">Connecting…</span></span>
+    </header>
+
+    <div class="container">
+        <!-- Left: status text -->
+        <section class="card" aria-live="polite">
+            <div>
+                <div class="title">Current Sequence</div>
+                <div id="currentSequenceText" class="value">—</div>
+            </div>
+            <div>
+                <div class="title">Current Song</div>
+                <div id="currentSongText" class="value">—</div>
+            </div>
+            <div id="hint" class="hint"></div>
+        </section>
+
+        <!-- Right: QR -->
+        <section class="card qr-wrap">
+            <div class="qr-box">
+                <img id="qrCode" src="./img/spikerlghtsqrcode.png" alt="QR Code to control the light show" />
+            </div>
+        </section>
+
+        <!-- Bottom: button fills the whole controls card (20% of screen) -->
+        <section class="card controls">
+            <button id="musicBtn" type="button">Tap for Music</button>
+        </section>
+    </div>
+
+    <script>
+        /* ====== Endpoints (same-origin) ====== */
+        const STATUS_URL = '/api/system/status';
+        const VOLUME_URL = '/api/system/volume'; // GET current, POST set
+
+        /* ====== Config ====== */
+        const LOCK_MINUTES = 10;
+        const TAP_VOLUME = 90;  // actual listening volume
+        const EXTEND_SIGNAL = 91;  // physical button signal
+
+        // Fast polling: 250 ms base, status every ~2 s
+        const BASE_POLL_MS = 250;
+        const STATUS_EVERY = 8;        // 8 * 250ms ~= 2000ms
+        const MAX_BACKOFF_MS = 1000;     // short backoff for local LAN
+
+        /* ====== Helpers ====== */
+        const $ = (id) => document.getElementById(id);
+        const cleanSequenceName = (s) => !s ? 'No sequence running' : s.replace(/^(xS |TB |PPD |RGB |LS101 )/, '').replace(/\.fseq$/i, '');
+        const cleanSongName = (s) => !s ? 'No song playing' : s.replace(/\.[^/.]+$/i, '');
+        const pill = $('statusPill'), pillText = $('statusText'), hint = $('hint');
+        function setStatus(state, text) { pill.classList.remove('ok', 'warn', 'err'); pill.classList.add(state); pillText.textContent = text; }
+        const musicBtn = $('musicBtn');
+
+        // Reduce long-lived animation work
+        setTimeout(() => { document.querySelector('header').style.animation = 'none'; }, 60_000);
+
+        /* ====== Volume helpers ====== */
+        async function getVolume(signal) {
+            const r = await fetch(VOLUME_URL, { cache: 'no-store', mode: 'cors', signal });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const j = await r.json();
+            return typeof j === 'number' ? j : (j && typeof j.volume === 'number' ? j.volume : NaN);
+        }
+        async function setVolume(v, signal) {
+            return fetch(VOLUME_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ volume: v }),
+                mode: 'cors',
+                cache: 'no-store',
+                signal
+            });
+        }
+
+        /* ====== Lock state ====== */
+        const STORAGE_KEY = 'musicLockUntil';
+        function getLockUntil() { const v = localStorage.getItem(STORAGE_KEY); const n = v ? parseInt(v, 10) : 0; return isNaN(n) ? 0 : n; }
+        function setLockMinutes(m) { const until = Date.now() + m * 60_000; localStorage.setItem(STORAGE_KEY, String(until)); return until; }
+        function clearLock() { localStorage.removeItem(STORAGE_KEY); }
+        function msToMinSec(ms) { const s = Math.max(0, Math.floor(ms / 1000)); const m = Math.floor(s / 60); return `${m}:${String(s % 60).padStart(2, '0')}`; }
+
+        /* ====== Countdown (button green while active) ====== */
+        let lockTimerId;
+        function setExtendLabel(remainMs) {
+            musicBtn.dataset.mode = 'extend';
+            musicBtn.textContent = `Tap to extend (${msToMinSec(remainMs)})`;
+        }
+        function startLockCountdown(untilTs) {
+            let didReset = false; // reset volume to 0 once at the end
+            musicBtn.classList.add('active'); // green while playing
+
+            function tick() {
+                const remain = untilTs - Date.now();
+
+                if (remain <= 0) {
+                    if (!didReset) { didReset = true; setVolume(0).catch(err => console.error('[reset volume to 0]', err)); }
+                    clearInterval(lockTimerId); lockTimerId = undefined; clearLock();
+                    musicBtn.dataset.mode = '';
+                    musicBtn.textContent = 'Tap for Music';
+                    musicBtn.classList.remove('active');
+                    return;
+                }
+
+                setExtendLabel(remain);
+            }
+
+            tick();
+            clearInterval(lockTimerId);
+            lockTimerId = setInterval(tick, 1000);
+        }
+
+        /* ====== Physical 91 signal (debounced) ====== */
+        let lastHandledSignalAt = 0;
+        async function handleVolumeSignal(vol, signal) {
+            if (vol !== EXTEND_SIGNAL) return;
+            const now = Date.now();
+            if (now - lastHandledSignalAt < 500) return; // 0.5s debounce (volume checks are 250ms)
+            lastHandledSignalAt = now;
+
+            const unlockTs = setLockMinutes(LOCK_MINUTES);
+            startLockCountdown(unlockTs);
+            try { await setVolume(TAP_VOLUME, signal); } catch (_) { }
+        }
+
+        /* ====== Single, cancellable polling loop (250ms) ====== */
+        let pollTimerId;
+        let failures = 0;
+        let inFlightCtrl = null;
+        let pollCount = 0;
+
+        async function pollOnce() {
+            // abort any previous in-flight request to avoid pile-up
+            if (inFlightCtrl) inFlightCtrl.abort();
+            inFlightCtrl = new AbortController();
+
+            try {
+                // STATUS: only every N polls (~2s)
+                if ((pollCount % STATUS_EVERY) === 0) {
+                    const res = await fetch(STATUS_URL, { cache: 'no-store', mode: 'cors', signal: inFlightCtrl.signal });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    $('currentSequenceText').textContent = cleanSequenceName(data.current_sequence);
+                    $('currentSongText').textContent = cleanSongName(data.current_song);
+                }
+
+                // VOLUME: every tick (250ms) for fast 91 detection
+                const vol = await getVolume(inFlightCtrl.signal);
+                await handleVolumeSignal(vol, inFlightCtrl.signal);
+
+                failures = 0;
+                setStatus('ok', 'Connected');
+                if ((pollCount % STATUS_EVERY) === 0) hint.textContent = '';
+            } catch (e) {
+                if (e.name === 'AbortError') return; // we intentionally cancelled
+                failures++;
+                if ((pollCount % STATUS_EVERY) === 0) {
+                    $('currentSequenceText').textContent = 'Status error: ' + (e?.message || 'Network error');
+                    $('currentSongText').textContent = '—';
+                    setStatus(failures < 3 ? 'warn' : 'err', failures < 3 ? 'Retrying…' : 'Disconnected');
+                }
+                console.error('[FPP poll]', e);
+            } finally {
+                pollCount = (pollCount + 1) % 1_000_000;
+            }
+        }
+
+        function scheduleNextPoll() {
+            const delay = failures
+                ? Math.min(BASE_POLL_MS * (1 + failures), MAX_BACKOFF_MS) // very short backoff since LAN/local
+                : BASE_POLL_MS;
+            pollTimerId = setTimeout(runPollLoop, delay);
+        }
+
+        async function runPollLoop() {
+            await pollOnce();
+            scheduleNextPoll();
+        }
+
+        function startPolling() {
+            if (pollTimerId) return;
+            runPollLoop();
+        }
+        function stopPolling() {
+            if (!pollTimerId) return;
+            clearTimeout(pollTimerId);
+            pollTimerId = null;
+            if (inFlightCtrl) { inFlightCtrl.abort(); inFlightCtrl = null; }
+        }
+
+        document.addEventListener('visibilitychange', () => { document.hidden ? stopPolling() : startPolling(); });
+
+        /* ====== On-screen tap: always extend/reset to 10:00 ====== */
+        async function onTap() {
+            musicBtn.textContent = 'Working…';
+            try {
+                const r = await setVolume(TAP_VOLUME, inFlightCtrl?.signal);
+                if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(`HTTP ${r.status}${t ? `: ${t}` : ''}`); }
+                const unlockTs = setLockMinutes(LOCK_MINUTES);
+                startLockCountdown(unlockTs);
+            } catch (e) {
+                musicBtn.textContent = `Error: ${e?.message || 'Network error'}`;
+                console.error('[Tap to extend]', e);
+            }
+        }
+        musicBtn.addEventListener('click', onTap);
+
+        // Start
+        window.addEventListener('load', () => {
+            const until = getLockUntil();
+            if (until > Date.now()) { startLockCountdown(until); }
+            else { musicBtn.dataset.mode = ''; musicBtn.textContent = 'Tap for Music'; }
+            startPolling();
+            const img = document.getElementById('qrCode');
+            if (img && img.decode) { img.decode().catch(() => { }); }
+        });
+    </script>
+</body>
+
+</html>
